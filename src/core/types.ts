@@ -25,7 +25,7 @@ export interface CompletionRequest {
   /** Optional live status updates ("leyendo…", "escribiendo…"). */
   onActivity?: (text: string) => void;
   /** Hint for the demo provider about what kind of step this is. */
-  kind?: "plan" | "work" | "synthesize" | "chat";
+  kind?: "plan" | "work" | "verify" | "review" | "synthesize" | "chat";
   /** Structured context, used by the offline demo provider. */
   meta?: { characterId?: CharacterId; agentCount?: number; maxAgents?: number; title?: string };
 }
@@ -39,6 +39,19 @@ export interface Provider {
 }
 
 export type AgentStatus = "queued" | "running" | "done" | "error" | "cancelled";
+
+/** One quality check run on a sub-agent's result. */
+export interface AgentCheck {
+  /** self: the agent reviewed its own work. peer: another agent graded it. guardrail: a hard rule ran. */
+  kind: "self" | "peer" | "guardrail";
+  ok: boolean;
+  notes: string;
+  /** Peer grade from 1 to 5. */
+  score?: number;
+  /** Name of the agent that ran the check, for peer reviews. */
+  by?: string;
+  at: number;
+}
 
 export interface SubAgent {
   id: string;
@@ -55,9 +68,15 @@ export interface SubAgent {
   startedAt?: number;
   endedAt?: number;
   error?: string;
+  /** Self-checks, peer reviews and guardrail results, oldest first. */
+  checks?: AgentCheck[];
+  /** What a finished or running agent is doing besides plain work. */
+  phase?: "self-check" | "review" | "retry";
+  /** How many times the agent redid its work after a failed check. */
+  retries?: number;
 }
 
-export type MissionStatus = "planning" | "running" | "synthesizing" | "done" | "error" | "cancelled";
+export type MissionStatus = "planning" | "running" | "reviewing" | "synthesizing" | "done" | "error" | "cancelled";
 
 export interface Mission {
   id: string;

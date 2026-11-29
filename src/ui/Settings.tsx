@@ -1,6 +1,8 @@
+import { MAX_AGENTS } from "../core/agents";
 import { CHARACTER_ORDER, CHARACTERS } from "../core/characters";
 import { PROVIDER_ORDER, PROVIDERS } from "../core/providers";
 import { isNativeShell } from "../core/providers/http";
+import { BUILT_IN_GUARDRAILS } from "../core/quality";
 import type { ProviderConfig, ProviderId } from "../core/types";
 import { useStore } from "../state/store";
 import { Avatar } from "./Avatar";
@@ -36,25 +38,74 @@ export function Settings() {
 
       <h4 className="section-title">Orquestación</h4>
       <label className="field">
-        <span>Máximo de sub-agentes por misión: {settings.maxAgentsPerMission}</span>
+        <span>Máximo de agentes por misión: {settings.maxAgentsPerMission}</span>
         <input
           type="range"
           min={1}
-          max={500}
+          max={MAX_AGENTS}
           value={settings.maxAgentsPerMission}
           onChange={(e) => update((s) => ({ ...s, maxAgentsPerMission: Number(e.target.value) }))}
         />
       </label>
       <label className="field">
-        <span>Sub-agentes en simultáneo por personaje: {settings.maxConcurrent}</span>
+        <span>Agentes en simultáneo por personaje: {settings.maxConcurrent}</span>
         <input
           type="range"
           min={1}
-          max={128}
+          max={MAX_AGENTS}
           value={settings.maxConcurrent}
           onChange={(e) => update((s) => ({ ...s, maxConcurrent: Number(e.target.value) }))}
         />
         <span className="muted tiny">El resto espera en cola. Bajalo si tu proveedor limita la cantidad de pedidos.</span>
+      </label>
+
+      <h4 className="section-title">Calidad</h4>
+      <label className="field row">
+        <input
+          type="checkbox"
+          checked={settings.selfCheck}
+          onChange={(e) => update((s) => ({ ...s, selfCheck: e.target.checked }))}
+        />
+        <span className="grow">
+          Auto-verificación
+          <span className="muted tiny"> · cada agente revisa su propio trabajo antes de entregarlo</span>
+        </span>
+      </label>
+      <label className="field row">
+        <input
+          type="checkbox"
+          checked={settings.peerReview}
+          onChange={(e) => update((s) => ({ ...s, peerReview: e.target.checked }))}
+        />
+        <span className="grow">
+          Evaluación entre agentes
+          <span className="muted tiny"> · otro agente le pone nota; si no alcanza, se rehace una vez</span>
+        </span>
+      </label>
+      {settings.peerReview && (
+        <label className="field">
+          <span>Nota mínima para aprobar: {settings.minScore}/5</span>
+          <input
+            type="range"
+            min={1}
+            max={5}
+            value={settings.minScore}
+            onChange={(e) => update((s) => ({ ...s, minScore: Number(e.target.value) }))}
+          />
+        </label>
+      )}
+      <label className="field">
+        <span>Guardrails propios (uno por línea)</span>
+        <textarea
+          className="rules"
+          rows={3}
+          placeholder={"Ej.: Responder siempre en español\nNo proponer servicios pagos"}
+          value={settings.customRules}
+          onChange={(e) => update((s) => ({ ...s, customRules: e.target.value }))}
+        />
+        <span className="muted tiny">
+          Se suman a las reglas fijas, que siempre se aplican: {BUILT_IN_GUARDRAILS.map((g) => g.label.toLowerCase()).join("; ")}.
+        </span>
       </label>
 
       <h4 className="section-title">Proveedores</h4>

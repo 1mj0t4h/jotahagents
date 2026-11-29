@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { clampAgents, MAX_AGENTS } from "../core/agents";
 import { CHARACTER_ORDER } from "../core/characters";
 import { PROVIDERS } from "../core/providers";
 import type {
@@ -32,6 +33,14 @@ export interface Settings {
   characterProvider: Record<CharacterId, ProviderId>;
   maxAgentsPerMission: number;
   maxConcurrent: number;
+  /** Feedback loop: each sub-agent reviews its own result before handing it in. */
+  selfCheck: boolean;
+  /** Evals: each sub-agent is graded by a peer; low grades are redone once. */
+  peerReview: boolean;
+  /** Minimum peer grade (1-5) a result needs to pass. */
+  minScore: number;
+  /** User guardrails, one per line, added to every sub-agent and checked by reviewers. */
+  customRules: string;
 }
 
 export type Panel = "missions" | "agent" | "settings";
@@ -70,8 +79,12 @@ function defaultSettings(): Settings {
   return {
     providers,
     characterProvider: { engi: "demo", cyb: "demo", rob: "demo" },
-    maxAgentsPerMission: 200,
+    maxAgentsPerMission: MAX_AGENTS,
     maxConcurrent: 24,
+    selfCheck: true,
+    peerReview: true,
+    minScore: 3,
+    customRules: "",
   };
 }
 
@@ -141,6 +154,10 @@ export const useStore = create<State>()(
           providers: { ...base.providers, ...p.settings?.providers },
           characterProvider: { ...base.characterProvider, ...p.settings?.characterProvider },
         };
+        // Older versions allowed up to 500 sub-agents: keep saved values inside the current limits.
+        settings.maxAgentsPerMission = clampAgents(settings.maxAgentsPerMission);
+        settings.maxConcurrent = clampAgents(settings.maxConcurrent);
+        settings.minScore = Math.min(5, Math.max(1, Math.round(settings.minScore)));
         // Work in flight cannot survive a reload: mark it as interrupted.
         const missions = Object.fromEntries(
           Object.entries(p.missions ?? {}).map(([id, m]) => [
@@ -152,8 +169,8 @@ export const useStore = create<State>()(
           Object.entries(p.agents ?? {}).map(([id, a]) => [
             id,
             a.status === "queued" || a.status === "running"
-              ? { ...a, status: "cancelled" as const, activity: "interrumpido al cerrar la app" }
-              : a,
+              ? { ...a, status: "cancelled" as const, phase: undefined, activity: "interrumpido al cerrar la app" }
+              : { ...a, phase: undefined },
           ]),
         );
         return {

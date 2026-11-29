@@ -6,8 +6,8 @@
 <p align="center"><b>1mj0t4h's ide</b></p>
 
 jotahagents es un IDE conversacional con tres personajes. Cada uno es un orquestador:
-cuando le das una tarea, la divide en partes y lanza **decenas o cientos de sub-agentes
-que trabajan en paralelo**. Podés ver en vivo cuántos creó, en qué está cada uno,
+cuando le das una tarea, la divide en partes y lanza **hasta 70 agentes jr que trabajan
+en paralelo**, revisan su propio trabajo y se evalúan entre ellos. Podés ver en vivo cuántos creó, en qué está cada uno,
 abrir la sesión de cualquiera y seguir hablando con él, mientras lanzás otras tareas.
 
 | Personaje | Especialidad |
@@ -23,16 +23,37 @@ abrir la sesión de cualquiera y seguir hablando con él, mientras lanzás otras
 
 ## Cómo funciona
 
-1. **Planificar.** El personaje recibe tu tarea y decide en cuántas sub-tareas
-   independientes dividirla (o usa la cantidad que elijas: 5, 10, 25, 50, 100, 200…).
-2. **Lanzar.** Cada sub-tarea se convierte en un sub-agente con su propia sesión
-   (su propio historial de mensajes). Todos corren en paralelo, con un límite de
-   simultaneidad configurable; el resto espera en cola.
-3. **Unir.** Cuando terminan, el personaje junta los resultados en una sola respuesta.
+1. **Elegir el equipo.** En el chat elegís cuántos agentes trabajan: 70 (máximo), 50,
+   30, 10, 3, o 1 (solo el orquestador, sin sub-agentes). En **Auto** el personaje
+   decide cuántos hacen falta, siempre hasta 70.
+2. **Planificar.** El personaje divide la tarea en partes independientes.
+3. **Lanzar.** Cada parte la toma un agente jr con su propia sesión: `engi 1 jr`,
+   `engi 2 jr`… (o `cyb N jr` y `rob N jr`). Todos corren en paralelo con un límite
+   de simultaneidad configurable; el resto espera en cola.
+4. **Controlar la calidad.** Antes de que el personaje use un resultado, pasa por tres
+   capas:
+   - **Auto-verificación (feedback loop):** cada agente revisa su propia entrega contra
+     su objetivo y la corrige si encuentra problemas.
+   - **Evaluación entre agentes:** otro agente del equipo le pone nota de 1 a 5. Si no
+     llega al mínimo, la entrega vuelve al autor con los comentarios y se rehace una vez.
+   - **Guardrails:** reglas que se aplican en código y no se pueden saltar: se ocultan
+     claves y tokens, no se aceptan entregas vacías ni gigantes y nunca hay más de 70
+     agentes. Podés sumar reglas propias en **Ajustes → Calidad**; se agregan a cada
+     agente y los evaluadores rechazan lo que las rompa.
+5. **Unir.** El personaje junta los resultados, dando más peso a los mejor evaluados.
+
+### Los agentes jr
+
+Cada agente jr es una criatura de colores con ojos de punto. Su forma y color salen de
+su número, así que en un equipo de 70 no hay dos iguales, y lleva un detalle de su
+orquestador: el sombrero de Engi, la vincha de Cyb o la antena de Rob. Su cara muestra
+qué está haciendo: duerme en cola, se mueve mientras trabaja, mira de reojo mientras
+se revisa, sonríe cuando terminó, pone cara de duda si lo rechazaron y tiene ojos en
+cruz si falló. Tocá cualquiera para abrir su sesión, ver sus evaluaciones y seguir
+hablando con él.
 
 Mientras tanto podés darle otra tarea al mismo personaje o a otro: cada misión corre
-de forma independiente. También existe el modo **Directo** para charlar con el
-personaje sin lanzar sub-agentes.
+de forma independiente.
 
 ## Proveedores
 

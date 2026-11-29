@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
+import { agentName } from "../core/agents";
 import { CHARACTERS } from "../core/characters";
 import { isMissionActive, messageAgent } from "../core/orchestrator";
-import type { AgentStatus, SubAgent } from "../core/types";
+import type { AgentCheck, AgentStatus, SubAgent } from "../core/types";
+import { AgentBlob } from "./AgentBlob";
 import { useStore } from "../state/store";
 import { MissionCard } from "./Chat";
 import { duration } from "./format";
@@ -21,7 +23,7 @@ export function Panel() {
             <Icon name="back" />
           </button>
         )}
-        <strong>{panel === "settings" ? "Ajustes" : panel === "agent" ? "Sesión del sub-agente" : "Sub-agentes"}</strong>
+        <strong>{panel === "settings" ? "Ajustes" : panel === "agent" ? "Sesión del agente" : "Agentes"}</strong>
         <span className="spacer" />
         <button className="icon-btn" onClick={() => setUi({ panelOpen: false })} title="Cerrar">
           <Icon name="close" />
@@ -56,8 +58,8 @@ function Missions() {
   if (!mission) {
     return (
       <div className="panel-empty muted">
-        Cuando le des una tarea a {CHARACTERS[selected].name}, acá vas a ver cada sub-agente que crea y en qué está
-        trabajando.
+        Cuando le des una tarea a {CHARACTERS[selected].name}, acá vas a ver cada agente jr que crea, en qué está trabajando y
+        cómo lo evaluaron.
       </div>
     );
   }
@@ -99,21 +101,66 @@ function Missions() {
   );
 }
 
+function lastPeer(a: SubAgent): AgentCheck | undefined {
+  return a.checks?.filter((c) => c.kind === "peer" && c.score !== undefined).at(-1);
+}
+
+function ScoreChip({ a }: { a: SubAgent }) {
+  const review = lastPeer(a);
+  if (!review) return null;
+  return (
+    <span className={`score ${review.ok ? "good" : "bad"}`} title={`Evaluado por ${review.by}: ${review.notes}`}>
+      {review.score}/5
+    </span>
+  );
+}
+
 function AgentRow({ a, onOpen }: { a: SubAgent; onOpen: () => void }) {
   useTicker(a.status === "running");
   const elapsed = a.startedAt ? (a.endedAt ?? Date.now()) - a.startedAt : 0;
   return (
     <li>
       <button className="agent-row" onClick={onOpen}>
-        <span className={`agent-dot ${a.status}`} />
-        <span className="agent-num">#{a.index + 1}</span>
+        <AgentBlob agent={a} size={34} />
         <span className="agent-main">
-          <span className="ellipsis">{a.title}</span>
-          <span className="muted small ellipsis">{a.status === "error" ? a.error : a.activity}</span>
+          <span className="agent-title-line">
+            <span className="ellipsis">{a.title}</span>
+            <ScoreChip a={a} />
+          </span>
+          <span className="small ellipsis">
+            <span className="agent-name">{agentName(a.characterId, a.index)}</span>
+            <span className="muted"> · {a.status === "error" ? a.error : a.activity}</span>
+          </span>
         </span>
         <span className="muted small">{elapsed ? duration(elapsed) : ""}</span>
       </button>
     </li>
+  );
+}
+
+const CHECK_LABEL: Record<AgentCheck["kind"], string> = {
+  self: "Auto-verificación",
+  peer: "Evaluación",
+  guardrail: "Guardrail",
+};
+
+function Checks({ checks }: { checks?: AgentCheck[] }) {
+  if (!checks?.length) return null;
+  return (
+    <ul className="checks">
+      {checks.map((c, i) => (
+        <li key={i}>
+          <span className={`tag ${c.ok ? "ok" : "ko"}`}>
+            {c.ok ? "✓" : "!"} {CHECK_LABEL[c.kind]}
+            {c.score !== undefined ? ` ${c.score}/5` : ""}
+          </span>
+          <span className="muted">
+            {c.by ? `${c.by}: ` : ""}
+            {c.notes}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -132,15 +179,19 @@ function AgentSession() {
   return (
     <div className="session">
       <div className="session-meta">
-        <span className={`agent-dot ${agent.status}`} />
-        <strong>
-          #{agent.index + 1} {agent.title}
-        </strong>
+        <AgentBlob agent={agent} size={44} />
+        <div className="agent-main">
+          <strong>{agentName(agent.characterId, agent.index)}</strong>
+          <span className="ellipsis">{agent.title}</span>
+        </div>
+        <ScoreChip a={agent} />
       </div>
       <p className="muted small">
-        {CHARACTERS[agent.characterId].name} · {agent.activity}
+        Equipo de {CHARACTERS[agent.characterId].name} · {agent.activity}
         {elapsed ? ` · ${duration(elapsed)}` : ""}
+        {agent.retries ? ` · rehecho ${agent.retries} vez` : ""}
       </p>
+      <Checks checks={agent.checks} />
       <div className="session-log">
         {agent.messages.map((m, i) => (
           <div key={i} className={`bubble-row ${m.role}`}>
@@ -166,7 +217,7 @@ function AgentSession() {
           rows={1}
           value={text}
           disabled={busy}
-          placeholder={busy ? "Trabajando…" : missionLive ? "Escribile a este sub-agente" : "Seguir la sesión"}
+          placeholder={busy ? "Trabajando…" : missionLive ? `Escribile a ${agentName(agent.characterId, agent.index)}` : "Seguir la sesión"}
           onChange={(e) => setText(e.target.value)}
         />
         <button className="send" type="submit" disabled={busy || !text.trim()}>
