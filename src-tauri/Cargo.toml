@@ -1,11 +1,11 @@
 [package]
-name = "jotahit"
+name = "jotahagents"
 version = "0.1.0"
 description = "1mj0t4h's ide"
 edition = "2021"
 
 [lib]
-name = "jotahit_lib"
+name = "jotahagents_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

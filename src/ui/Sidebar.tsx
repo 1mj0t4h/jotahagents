@@ -22,7 +22,7 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-top">
-        <span className="brand">jotahit</span>
+        <span className="brand">jotahagents</span>
         <button className="icon-btn" title="Ajustes" onClick={() => setUi({ panel: "settings", panelOpen: true })}>
           <Icon name="settings" />
         </button>
