@@ -1,25 +1,28 @@
 import { useEffect, useRef, useState } from "react";
+import { MAX_AGENTS, TEAM_SIZES } from "../core/agents";
 import { CHARACTERS } from "../core/characters";
 import { cancelMission, isMissionActive, sendDirect, startMission } from "../core/orchestrator";
 import { PROVIDERS } from "../core/providers";
-import type { ThreadMessage } from "../core/types";
+import { qualityStats } from "../core/quality";
+import type { CharacterId, ThreadMessage } from "../core/types";
 import { useStore } from "../state/store";
+import { AgentBlob, Blob } from "./AgentBlob";
 import { Avatar } from "./Avatar";
 import { duration, timeLabel } from "./format";
 import { countAgents, useMissionAgents, useTicker } from "./hooks";
 import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
 
-const AGENT_OPTIONS: { value: string; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  { value: "direct", label: "Directo (sin sub-agentes)" },
-  { value: "5", label: "5 sub-agentes" },
-  { value: "10", label: "10 sub-agentes" },
-  { value: "25", label: "25 sub-agentes" },
-  { value: "50", label: "50 sub-agentes" },
-  { value: "100", label: "100 sub-agentes" },
-  { value: "200", label: "200 sub-agentes" },
-];
+function teamOptions(c: CharacterId): { value: string; label: string }[] {
+  const name = CHARACTERS[c].name;
+  return [
+    { value: "auto", label: `Auto (hasta ${MAX_AGENTS})` },
+    ...TEAM_SIZES.map((n) => ({
+      value: String(n),
+      label: n === 1 ? `1 · solo ${name}` : `${n} agentes`,
+    })),
+  ];
+}
 
 export function Chat() {
   const selected = useStore((s) => s.ui.selected);
@@ -86,8 +89,8 @@ function EmptyState() {
       <h2>{c.name}</h2>
       <p className="muted">{c.tagline}</p>
       <p className="muted small">
-        Dale una tarea y {c.name} la divide entre sus sub-agentes, que trabajan en paralelo. Podés lanzar varias tareas a la
-        vez.
+        Dale una tarea y {c.name} la reparte entre hasta {MAX_AGENTS} sub-agentes ({c.id} 1 jr, {c.id} 2 jr…) que trabajan en
+        paralelo, revisan su propio trabajo y se evalúan entre ellos. Podés lanzar varias tareas a la vez.
       </p>
       <div className="examples">
         {c.examples.map((e) => (
@@ -114,6 +117,7 @@ function MessageView({ m }: { m: ThreadMessage }) {
 const STATUS_LABEL: Record<string, string> = {
   planning: "Planificando",
   running: "Trabajando",
+  reviewing: "Evaluando",
   synthesizing: "Uniendo resultados",
   done: "Terminada",
   error: "Con error",
@@ -144,7 +148,7 @@ export function MissionCard({ missionId, compact = false }: { missionId: string;
         <strong>
           {mission.status === "planning"
             ? `${name} está planificando…`
-            : `${name} lanzó ${counts.total} sub-agente${counts.total === 1 ? "" : "s"}`}
+            : `${name} lanzó ${counts.total} agente${counts.total === 1 ? "" : "s"} jr`}
         </strong>
         <span className="spacer" />
         <span className="muted small">
@@ -166,17 +170,18 @@ export function MissionCard({ missionId, compact = false }: { missionId: string;
       {!compact && <div className="mission-prompt">{mission.prompt}</div>}
       {counts.total > 0 && (
         <>
-          <div className="agent-dots">
+          <div className={`agent-crowd ${counts.total > 30 ? "dense" : ""}`}>
             {agents.map((a) => (
-              <span
+              <button
                 key={a.id}
-                className={`agent-dot ${a.status}`}
-                title={`#${a.index + 1} ${a.title} · ${a.activity}`}
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setUi({ focusMissionId: missionId, focusAgentId: a.id, panel: "agent", panelOpen: true });
                 }}
-              />
+              >
+                <AgentBlob agent={a} size={30} />
+              </button>
             ))}
           </div>
           <div className="progress">
@@ -184,24 +189,43 @@ export function MissionCard({ missionId, compact = false }: { missionId: string;
           </div>
           <div className="mission-counts small">
             <span>
-              <i className="agent-dot running" /> {counts.running} trabajando
+              <Blob characterId={mission.characterId} index={0} mood="working" /> {counts.running} trabajando
             </span>
             <span>
-              <i className="agent-dot queued" /> {counts.queued} en cola
+              <Blob characterId={mission.characterId} index={1} mood="sleeping" /> {counts.queued} en cola
             </span>
             <span>
-              <i className="agent-dot done" /> {counts.done} listos
+              <Blob characterId={mission.characterId} index={2} mood="happy" /> {counts.done} listos
             </span>
             {counts.error > 0 && (
               <span>
-                <i className="agent-dot error" /> {counts.error} con error
+                <Blob characterId={mission.characterId} index={3} mood="broken" /> {counts.error} con error
               </span>
             )}
           </div>
+          <QualityLine agents={agents} />
         </>
       )}
       {mission.error && <div className="error-text small">{mission.error}</div>}
       {!compact && <div className="muted tiny">{timeLabel(mission.createdAt)}</div>}
+    </div>
+  );
+}
+
+function QualityLine({ agents }: { agents: Parameters<typeof qualityStats>[0] }) {
+  const q = qualityStats(agents);
+  if (!q.reviewed && !q.selfFixes && !q.guardrailHits) return null;
+  return (
+    <div className="quality-line small">
+      {q.avgScore !== null && (
+        <span>
+          Nota media <b>{q.avgScore.toFixed(1)}/5</b> ({q.reviewed} evaluados)
+        </span>
+      )}
+      {q.selfFixes > 0 && <span>{q.selfFixes} auto-corregidos</span>}
+      {q.retries > 0 && <span>{q.retries} rehechos</span>}
+      {q.rejected > 0 && <span>{q.rejected} rechazados</span>}
+      {q.guardrailHits > 0 && <span>{q.guardrailHits} guardrails activados</span>}
     </div>
   );
 }
@@ -216,7 +240,7 @@ function Composer() {
     const t = text.trim();
     if (!t) return;
     setText("");
-    if (mode === "direct") void sendDirect(selected, t);
+    if (mode === "1") void sendDirect(selected, t);
     else void startMission(selected, t, mode === "auto" ? "auto" : Number(mode));
   };
 
@@ -228,8 +252,8 @@ function Composer() {
         submit();
       }}
     >
-      <select value={mode} onChange={(e) => setMode(e.target.value)} title="Cuántos sub-agentes">
-        {AGENT_OPTIONS.map((o) => (
+      <select value={mode} onChange={(e) => setMode(e.target.value)} title="Cuántos agentes trabajan en esta tarea">
+        {teamOptions(selected).map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>

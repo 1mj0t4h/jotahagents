@@ -63,7 +63,7 @@ export const demoProvider: Provider = {
 
     if (req.kind === "plan") {
       await sleep(rand(600, 1200), req.signal);
-      const max = meta.maxAgents ?? 50;
+      const max = meta.maxAgents ?? 70;
       const n = Math.min(meta.agentCount ?? rand(8, Math.min(40, max)), max);
       const bank = WORK_BANK[character];
       const agents = Array.from({ length: n }, (_, i) => {
@@ -81,6 +81,27 @@ export const demoProvider: Provider = {
         "Listo. Junté el trabajo de todos los sub-agentes.\n\n" +
         "Esto es una respuesta del modo demo: conectá un proveedor en Ajustes para obtener resultados reales."
       );
+    }
+
+    if (req.kind === "verify") {
+      req.onActivity?.("revisando su propio trabajo…");
+      await sleep(rand(400, 1200), req.signal);
+      if (Math.random() < 0.15) {
+        const title = meta.title ?? "la tarea";
+        return JSON.stringify({
+          ok: false,
+          issues: ["faltaba justificar una decisión"],
+          fixed: `Resultado simulado y corregido de «${title}». En modo real, acá iría la versión revisada.`,
+        });
+      }
+      return '{"ok":true}';
+    }
+
+    if (req.kind === "review") {
+      await sleep(rand(500, 1500), req.signal);
+      const score = Math.random() < 0.12 ? rand(1, 2) : rand(3, 5);
+      const notes = score >= 4 ? "Completo y claro." : score === 3 ? "Usable, pero le faltan detalles." : "No cubre el objetivo; falta lo principal.";
+      return JSON.stringify({ score, notes, violations: [] });
     }
 
     // A sub-agent step or a direct chat turn.
