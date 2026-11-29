@@ -11,6 +11,22 @@ import type {
   ThreadMessage,
 } from "../core/types";
 
+const STORAGE_KEY = "jotahagents";
+/** Key used before the project was renamed; read once so saved data survives. */
+const LEGACY_STORAGE_KEY = "jotahit";
+
+function migrateLegacyStorageKey() {
+  try {
+    if (localStorage.getItem(STORAGE_KEY) !== null) return;
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy === null) return;
+    localStorage.setItem(STORAGE_KEY, legacy);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // Storage unavailable (private mode, blocked): nothing to migrate.
+  }
+}
+
 export interface Settings {
   providers: Record<ProviderId, ProviderConfig>;
   characterProvider: Record<CharacterId, ProviderId>;
@@ -103,9 +119,12 @@ export const useStore = create<State>()(
         }),
     }),
     {
-      name: "jotahit",
+      name: STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => {
+        migrateLegacyStorageKey();
+        return localStorage;
+      }),
       partialize: (s) => ({
         settings: s.settings,
         threads: s.threads,

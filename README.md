@@ -2,10 +2,10 @@
   <img src="public/characters/cast.jpg" alt="Engi, Cyb y Rob" width="560" />
 </p>
 
-<h1 align="center">jotahit</h1>
+<h1 align="center">jotahagents</h1>
 <p align="center"><b>1mj0t4h's ide</b></p>
 
-jotahit es un IDE conversacional con tres personajes. Cada uno es un orquestador:
+jotahagents es un IDE conversacional con tres personajes. Cada uno es un orquestador:
 cuando le das una tarea, la divide en partes y lanza **decenas o cientos de sub-agentes
 que trabajan en paralelo**. Podés ver en vivo cuántos creó, en qué está cada uno,
 abrir la sesión de cualquiera y seguir hablando con él, mientras lanzás otras tareas.
@@ -17,8 +17,8 @@ abrir la sesión de cualquiera y seguir hablando con él, mientras lanzás otras
 | **Rob** 🤖 | Robotics: robótica, electrónica, mecatrónica, firmware y sistemas embebidos |
 
 <p align="center">
-  <img src="docs/desktop.png" alt="jotahit en escritorio" width="760" />
-  <img src="docs/mobile.png" alt="jotahit en móvil" width="190" />
+  <img src="docs/desktop.png" alt="jotahagents en escritorio" width="760" />
+  <img src="docs/mobile.png" alt="jotahagents en móvil" width="190" />
 </p>
 
 ## Cómo funciona

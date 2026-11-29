@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    jotahit_lib::run()
+    jotahagents_lib::run()
 }
